@@ -20,12 +20,55 @@ jobs:
           cp $(find . -maxdepth 2 -name "settings.gradle" | head -n 1) clean_build/settings.gradle
           cp $(find . -maxdepth 2 -name "build.gradle" | head -n 1) clean_build/build.gradle
           cp $(find . -maxdepth 2 -name "gradle.properties" | head -n 1) clean_build/gradle.properties
-
           cp $(find . -path "*/app/build.gradle" | head -n 1) clean_build/app/build.gradle
-          cp $(find . -name "AndroidManifest.xml" | head -n 1) clean_build/app/src/main/AndroidManifest.xml
-          cp $(find . -name "device_admin.xml" | head -n 1) clean_build/app/src/main/res/xml/device_admin.xml
           cp $(find . -name "AdminReceiver.kt" | head -n 1) clean_build/app/src/main/java/com/kidscontrol/pro/AdminReceiver.kt
           cp $(find . -name "MainActivity.kt" | head -n 1) clean_build/app/src/main/java/com/kidscontrol/pro/MainActivity.kt
+
+          cat << 'EOF' > clean_build/app/src/main/res/xml/device_admin.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <device-admin xmlns:android="http://android.com">
+              <uses-policies>
+                  <force-lock />
+              </uses-policies>
+          </device-admin>
+          EOF
+
+          cat << 'EOF' > clean_build/app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com">
+              <uses-permission android:name="android.permission.BLUETOOTH" />
+              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+              <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+              <application
+                  android:allowBackup="true"
+                  android:label="KidsControl Pro"
+                  android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <receiver
+                      android:name=".AdminReceiver"
+                      android:exported="true"
+                      android:permission="android.permission.BIND_DEVICE_ADMIN">
+                      <meta-data
+                          android:name="android.app.device_admin"
+                          android:resource="@xml/device_admin" />
+                      <intent-filter>
+                          <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+                      </intent-filter>
+                  </receiver>
+              </application>
+          </manifest>
+          EOF
 
           cd clean_build
           gradle assembleDebug
