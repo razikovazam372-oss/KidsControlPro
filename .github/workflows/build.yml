@@ -12,15 +12,25 @@ jobs:
           distribution: 'temurin'
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
-      - name: Find project and Build APK
+      - name: Assemble Clean Project and Build APK
         run: |
-          APP_DIR=$(find . -name "MainActivity.kt" -printf '%h\n' | sed 's|/app/src/main/java/com/kidscontrol/pro||')
-          echo "Found project at: $APP_DIR"
-          cp -f settings.gradle build.gradle gradle.properties "$APP_DIR/" 2>/dev/null || true
-          cd "$APP_DIR"
+          mkdir -p clean_build/app/src/main/java/com/kidscontrol/pro
+          mkdir -p clean_build/app/src/main/res/xml
+
+          cp $(find . -maxdepth 2 -name "settings.gradle" | head -n 1) clean_build/settings.gradle
+          cp $(find . -maxdepth 2 -name "build.gradle" | head -n 1) clean_build/build.gradle
+          cp $(find . -maxdepth 2 -name "gradle.properties" | head -n 1) clean_build/gradle.properties
+
+          cp $(find . -path "*/app/build.gradle" | head -n 1) clean_build/app/build.gradle
+          cp $(find . -name "AndroidManifest.xml" | head -n 1) clean_build/app/src/main/AndroidManifest.xml
+          cp $(find . -name "device_admin.xml" | head -n 1) clean_build/app/src/main/res/xml/device_admin.xml
+          cp $(find . -name "AdminReceiver.kt" | head -n 1) clean_build/app/src/main/java/com/kidscontrol/pro/AdminReceiver.kt
+          cp $(find . -name "MainActivity.kt" | head -n 1) clean_build/app/src/main/java/com/kidscontrol/pro/MainActivity.kt
+
+          cd clean_build
           gradle assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: KidsControl-APK
-          path: "**/app-debug.apk"
+          path: clean_build/app/build/outputs/apk/debug/app-debug.apk
