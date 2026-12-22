@@ -12,10 +12,15 @@ jobs:
           distribution: 'temurin'
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
-      - name: Build APK
-        run: gradle assembleDebug
+      - name: Find project and Build APK
+        run: |
+          APP_DIR=$(find . -name "MainActivity.kt" -printf '%h\n' | sed 's|/app/src/main/java/com/kidscontrol/pro||')
+          echo "Found project at: $APP_DIR"
+          cp -f settings.gradle build.gradle gradle.properties "$APP_DIR/" 2>/dev/null || true
+          cd "$APP_DIR"
+          gradle assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: KidsControl-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app-debug.apk"
